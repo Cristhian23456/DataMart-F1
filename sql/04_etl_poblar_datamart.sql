@@ -10,6 +10,10 @@
 -- '' y '\N' en NULL antes de cambiar el tipo de dato.
 -- =====================================================================
 
+-- Los scripts están en UTF-8: se fija la codificación para que los
+-- acentos (Mecánico, Colisión, Sábado...) no dependan de la consola.
+SET client_encoding = 'UTF8';
+
 BEGIN;
 
 TRUNCATE datamart.fact_resultados_carrera,

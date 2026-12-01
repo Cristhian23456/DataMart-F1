@@ -22,6 +22,10 @@
 -- Cada \copy debe ir en UNA sola línea (regla de psql).
 -- =====================================================================
 
+-- Los scripts están en UTF-8: se fija la codificación para que los
+-- acentos (Mecánico, Colisión, Sábado...) no dependan de la consola.
+SET client_encoding = 'UTF8';
+
 \set ON_ERROR_STOP on
 
 TRUNCATE staging.circuits, staging.races, staging.drivers,

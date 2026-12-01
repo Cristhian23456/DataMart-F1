@@ -11,6 +11,10 @@
 -- Script re-ejecutable: borra y vuelve a crear las tablas.
 -- =====================================================================
 
+-- Los scripts están en UTF-8: se fija la codificación para que los
+-- acentos (Mecánico, Colisión, Sábado...) no dependan de la consola.
+SET client_encoding = 'UTF8';
+
 CREATE SCHEMA IF NOT EXISTS datamart;
 
 DROP TABLE IF EXISTS datamart.fact_resultados_carrera;
