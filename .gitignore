@@ -1,0 +1,19 @@
+# Datos pesados (cada integrante los coloca localmente en data/raw/)
+data/raw/*.csv
+data/raw/*.zip
+
+# Credenciales
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Editores / sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
