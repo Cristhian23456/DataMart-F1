@@ -77,3 +77,72 @@ f1-datamart-bi/
     ├── db.py                   # Gestor de conexión PostgreSQL + respaldo local CSV
     ├── queries.py              # Las 5 preguntas de negocio y sus sentencias SQL
     └── main.py                 # Interfaz web interactiva con Streamlit y Plotly
+    .streamlit/
+    ├── config.toml             # Tema y opciones de Streamlit
+    └── secrets.toml.example    # Plantilla de secrets para Streamlit Cloud
+```
+
+---
+
+## 📈 Aplicación Web BI (Streamlit + Plotly)
+
+### Las 5 preguntas de negocio
+
+| # | Pregunta | Dimensiones | Medidas | Gráfico |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | ¿Qué pilotos acumulan más victorias y podios? | Piloto, Tiempo | `SUM(es_victoria)`, `SUM(es_podio)`, `SUM(es_pole)` | Barras horizontales |
+| 2 | ¿Qué escuderías ganaron más carreras en cada década? | Tiempo (década), Escudería | `SUM(es_victoria)`, `SUM(puntos)`, % de la década | Barras apiladas + tabla de dominantes |
+| 3 | ¿Cómo ha cambiado el % de carreras terminadas, fallos mecánicos y accidentes? | Tiempo (década), Estado (categoría) | `COUNT(*)`, % por década | Barras 100 % |
+| 4 | ¿Qué probabilidad de ganar y de hacer podio tiene cada posición de salida? | Parrilla, Tiempo | `AVG(es_victoria)`, `AVG(es_podio)`, posiciones ganadas | Líneas + barras |
+| 5 | ¿En qué circuitos se marcan las vueltas rápidas de mayor velocidad? | Carrera (circuito, país, coordenadas), Tiempo | `MAX/AVG(velocidad_vuelta_rapida_kmh)`, `MIN(tiempo_vuelta_rapida_seg)` | Barras + mapa |
+
+Las consultas viven en `app/queries.py` (con parámetros `:desde`, `:hasta`, `:top` que controla la barra lateral) y en `sql/05_consultas_bi.sql` (con los valores ya puestos, para ejecutarlas en DBeaver o psql). Son SQL estándar y devuelven los mismos resultados en PostgreSQL y en el modo local.
+
+### Modo dual de conexión
+
+`app/db.py` decide la fuente de datos al arrancar:
+
+| Situación | Modo | Qué hace |
+| :--- | :--- | :--- |
+| Existe `DATABASE_URL` (o `PGHOST`, `PGUSER`, `PGPASSWORD`...) en `.env`, en variables de entorno o en los *secrets* de Streamlit | **PostgreSQL** | Consulta directamente `datamart.*` en Supabase/Neon. |
+| No hay credenciales | **Local CSV** | Lee los 6 CSV de `data/raw/` y reconstruye el mismo esquema estrella en memoria con **DuckDB**, aplicando las reglas de `sql/04_etl_poblar_datamart.sql` (`\N` → nulo, categorías de estado, `&amp;` → `&`, tiempo de vuelta a segundos). |
+| No hay credenciales ni CSV | — | La app muestra qué archivos faltan y cómo resolverlo. |
+
+La barra lateral indica siempre qué modo está activo. Opcional: `F1_CSV_DIR=/otra/carpeta` cambia la carpeta de los CSV.
+
+### Ejecutar en local (Ubuntu)
+
+```bash
+cd ~/Projects/DataMart-F1
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+**Modo local CSV:** copia los 6 CSV de Kaggle en `data/raw/` y ejecuta:
+
+```bash
+streamlit run app/main.py
+```
+
+**Modo PostgreSQL:** crea el `.env` a partir de la plantilla, completa `DATABASE_URL` con la cadena de Supabase/Neon y vuelve a ejecutar `streamlit run app/main.py`:
+
+```bash
+cp .env.example .env
+```
+
+La app se abre en http://localhost:8501. Para volver al modo CSV basta con borrar o renombrar `.env` y pulsar **🔄 Recargar datos** (o reiniciar la app).
+
+### Desplegar en Streamlit Cloud
+
+En la nube no existen los CSV (no se suben a GitHub), así que el despliegue usa el **modo PostgreSQL**:
+
+1. La base en Supabase/Neon debe tener ejecutados `sql/01` a `sql/04`.
+2. Entra en [share.streamlit.io](https://share.streamlit.io) con la cuenta de GitHub y pulsa **Create app**.
+3. Repositorio `Cristhian23456/DataMart-F1`, rama `main` (o la rama a publicar), archivo principal `app/main.py`.
+4. En **Advanced settings**: Python 3.11 y, en **Secrets**, pega el contenido de `.streamlit/secrets.toml.example` con la cadena real:
+   ```toml
+   DATABASE_URL = "postgresql://USUARIO:CLAVE@HOST:5432/postgres?sslmode=require"
+   ```
+   En Supabase usa la cadena del **Session pooler** (puerto 5432), que funciona con IPv4.
+5. **Deploy**. Cada `git push` a esa rama vuelve a desplegar la app.
