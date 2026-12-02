@@ -17,3 +17,10 @@ env/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Secrets de Streamlit (solo local)
+.streamlit/secrets.toml
+
+# Carpetas locales con datasets descargados (no se suben)
+F1/
+archive/
